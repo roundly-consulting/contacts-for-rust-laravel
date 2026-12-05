@@ -33,8 +33,14 @@ Requires Rust 1.99 and Laravel Rust 0.2. Contacts build on
 and [connections-for-rust-laravel](https://github.com/roundly-consulting/connections-for-rust-laravel).
 
 ```bash
-cargo add contacts-for-rust-laravel --features postgres   # or mysql, sqlite
+cargo add contacts-for-rust-laravel
+cargo add addresses-for-rust-laravel   # its provider
+cargo add connections-for-rust-laravel   # its provider
 ```
+
+The crate's `sqlite`, `postgres` and `mysql` features are for its standalone builds, tests and
+docs.rs only: your app's own `laravel-rust` driver feature (`database-postgres`, `database-mysql` or
+`database-sqlite`) completes the build.
 
 ```rust
 Application::configure().with_providers(|providers| {
