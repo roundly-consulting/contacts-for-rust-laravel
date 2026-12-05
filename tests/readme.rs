@@ -1,5 +1,8 @@
 //! The README's usage example, run as written.
 
+// Host models with integer keys: the `uuid-keys` / `ulid-keys` builds run tests/owner_keys.rs.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use common::Company;

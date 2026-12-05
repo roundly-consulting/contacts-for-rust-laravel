@@ -20,6 +20,18 @@ All notable changes to `contacts-for-rust-laravel` are documented in this file. 
 - Relationships between contacts (`relate_to`, `relations_of_kind`), contacts shared between
   owners, vCard 3.0 export, notification routes, validation rules, events, a fake and test
   assertions.
+- UUID and ULID owner keys (PHP `contacts.key_type`): the `uuid-keys` / `ulid-keys` features store
+  `owner_id` as a `uuid` / `char(26)` column; `CONTACTS_KEY_TYPE` must name the build's type.
+- Every error of the package's own is translated (en, sk), including the primary and relationship
+  conflicts, not-found and unsupported owner keys.
+- `RefKey` and `async_trait` are re-exported next to `ModelRef`.
+- CI runs the doctests, and the UUID/ULID builds on SQLite and PostgreSQL.
+
+### Changed
+
+- `contacts()` returns an error outside a running application instead of panicking.
+- Owner keys are read only in their canonical form: `"05"`, `"+5"` and `" 5"` name no owner (PHP
+  compares the keys as strings).
 
 ### Fixed
 

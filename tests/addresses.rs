@@ -1,6 +1,9 @@
 //! Structured addresses on address contacts, and the cascade of a contact's addresses and
 //! relationship edges (PHP `ContactAddressesTest`, `SoftDeleteCascadeTest`).
 
+// Host models with integer keys: the `uuid-keys` / `ulid-keys` builds run tests/owner_keys.rs.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use addresses_for_rust_laravel::{Address, AddressData, AddressesError, HasAddresses};

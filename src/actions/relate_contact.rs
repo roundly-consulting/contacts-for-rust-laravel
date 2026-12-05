@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::config::ContactsConfig;
 use crate::error::{ContactsError, Result};
-use crate::models::{Contact, parse_key};
+use crate::models::Contact;
 
 /// Relates a contact to another model under a relationship kind (`works_at`, `spouse_of`): a
 /// connection from the contact, with the kind in its meta (PHP `HasContactRelations::relateTo`).
@@ -34,7 +34,7 @@ impl RelateContact {
         if !ContactsConfig::current().relationship_kinds.allows(kind) {
             return Err(ContactsError::UnknownRelationshipKind(kind.to_owned()));
         }
-        if other.kind == contact.reference().kind && parse_key(other) == Some(contact.id) {
+        if other.kind == contact.reference().kind && other.int_key() == Some(contact.id) {
             return Err(ContactsError::RelatedToSelf);
         }
         meta.insert("kind".to_owned(), Value::String(kind.to_owned()));

@@ -2,5 +2,5 @@
 
 mod contact;
 
+pub(crate) use contact::owner_key;
 pub use contact::{Contact, ContactFactory, scopes};
-pub(crate) use contact::{owner_key, parse_key};

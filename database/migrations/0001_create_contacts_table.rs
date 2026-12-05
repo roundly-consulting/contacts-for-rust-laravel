@@ -1,5 +1,5 @@
-//! The `contacts` table, column for column the PHP twin's `create_contacts_table.php` (bigint
-//! owner keys).
+//! The `contacts` table, column for column the PHP twin's `create_contacts_table.php`: integer
+//! owner keys, or UUID / ULID ones with the `uuid-keys` / `ulid-keys` feature (`contacts.key_type`).
 
 use laravel::db::AnyTransaction;
 
@@ -7,7 +7,12 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("contacts", |table| {
             table.id();
+            #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
             table.nullable_morphs("owner");
+            #[cfg(feature = "uuid-keys")]
+            table.nullable_uuid_morphs("owner");
+            #[cfg(feature = "ulid-keys")]
+            table.nullable_ulid_morphs("owner");
             table.string("type").default("custom").index();
             table.string("name");
             table.string("value").nullable();

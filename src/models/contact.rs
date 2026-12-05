@@ -6,11 +6,12 @@ use laravel::db::Builder;
 use laravel::hash::PasswordHash;
 use laravel::model::{Changes, Faker, Hooks, IntoCreate, Model, create, factory, model};
 use laravel::time::Timestamp;
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
 use serde_json::{Map, Value};
 
 use crate::data::VerificationToken;
 use crate::error::Result;
+use crate::keys::{self as owner_keys, OwnerKey};
 use crate::kinds::{self, ContactType};
 
 /// One contact of an owner (any host model, or none), by kind.
@@ -29,8 +30,9 @@ pub struct Contact {
     pub id: i64,
     /// The owner's morph name; `None` for an owner-less contact.
     pub owner_type: Option<String>,
-    /// The owner's key; `None` for an owner-less contact.
-    pub owner_id: Option<i64>,
+    /// The owner's key; `None` for an owner-less contact. An integer by default; a UUID or ULID
+    /// with the `uuid-keys` / `ulid-keys` feature ([`crate::keys`]).
+    pub owner_id: Option<OwnerKey>,
     /// The raw kind (the `type` column): a [`ContactType`] value or a registered custom kind.
     #[default]
     #[column("type")]
@@ -115,7 +117,8 @@ impl Contact {
     ///
     /// # Errors
     ///
-    /// When the owner's key isn't an integer.
+    /// [`ContactsError::UnsupportedKey`](crate::ContactsError::UnsupportedKey) when the owner's key
+    /// isn't a canonical key of this build's type ([`crate::keys::parse`]).
     pub fn of_owner(owner: &ModelRef) -> Result<Builder<Self>> {
         let id = owner_key(owner)?;
         Ok(Self::not_trashed()
@@ -127,14 +130,14 @@ impl Contact {
 
     /// The owner, as a morph name and key; `None` for an owner-less contact.
     pub fn owner(&self) -> Option<ModelRef> {
-        match (&self.owner_type, self.owner_id) {
-            (Some(kind), Some(id)) => Some(ModelRef::new(kind.clone(), id)),
+        match (&self.owner_type, &self.owner_id) {
+            (Some(kind), Some(id)) => Some(ModelRef::new(kind.clone(), *id)),
             _ => None,
         }
     }
 
-    /// Whether it belongs to `owner`. The key is compared as the integer the column stores, so
-    /// `"05"` and `5` name the same owner.
+    /// Whether it belongs to `owner`. The key must be canonical ([`crate::keys::parse`]): `5` and
+    /// `"5"` name the same owner, `"05"` none, as PHP compares the keys as strings.
     pub fn is_owned_by(&self, owner: &ModelRef) -> bool {
         self.owner_type.as_deref() == Some(owner.kind.as_str())
             && self.owner_id.is_some()
@@ -257,16 +260,13 @@ impl Contact {
     }
 }
 
-/// The owner's key as the `owner_id` column stores it.
-pub(crate) fn parse_key(owner: &ModelRef) -> Option<i64> {
-    match &owner.id {
-        RefKey::Int(id) => Some(*id),
-        RefKey::String(id) => id.parse().ok(),
-    }
+/// The owner's key as the `owner_id` column stores it, when it is canonical.
+pub(crate) fn parse_key(owner: &ModelRef) -> Option<OwnerKey> {
+    owner_keys::parse(owner)
 }
 
-/// The owner's integer key.
-pub(crate) fn owner_key(owner: &ModelRef) -> Result<i64> {
+/// The owner's key, or [`ContactsError::UnsupportedKey`](crate::ContactsError::UnsupportedKey).
+pub(crate) fn owner_key(owner: &ModelRef) -> Result<OwnerKey> {
     parse_key(owner).ok_or_else(|| crate::ContactsError::UnsupportedKey(format!("{} #{}", owner.kind, owner.id)))
 }
 
@@ -294,8 +294,8 @@ impl ContactFactory {
     #[must_use]
     pub fn for_owner(self, owner: &ModelRef) -> Self {
         let kind = owner.kind.clone();
-        let id = parse_key(owner).unwrap_or_default();
-        self.state(move |contact, _| contact.owner_type(Some(kind.clone())).owner_id(Some(id)))
+        let id = parse_key(owner);
+        self.state(move |contact, _| contact.owner_type(Some(kind.clone())).owner_id(id))
     }
 
     /// Of a kind (a [`ContactType`] or a custom kind name).
@@ -374,8 +374,12 @@ pub mod scopes {
 
     /// Owned by `owner`, or also owner-less ones (PHP `forOwner($owner, true)`).
     pub fn for_owner(owner: &ModelRef, also_without_owner: bool) -> Condition {
-        let of_owner =
-            Contact::owner_type.eq(owner.kind.as_str()) & Contact::owner_id.eq(parse_key(owner).unwrap_or(i64::MIN));
+        let of_type = Contact::owner_type.eq(owner.kind.as_str());
+        // A key the column can't hold names no stored owner.
+        let of_owner = match parse_key(owner) {
+            Some(id) => of_type & Contact::owner_id.eq(id),
+            None => of_type & Contact::owner_id.is_null() & Contact::owner_id.is_not_null(),
+        };
         if also_without_owner {
             of_owner | without_owner()
         } else {

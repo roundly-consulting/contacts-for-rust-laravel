@@ -34,6 +34,7 @@ pub mod data;
 pub mod error;
 pub mod events;
 mod fake;
+pub mod keys;
 pub mod kinds;
 mod manager;
 pub mod models;
@@ -60,7 +61,8 @@ pub use fake::{ContactsFake, FAKE_TOKEN};
 pub use kinds::{ContactType, KindDefinition, KindRegistry, ValueRule};
 pub use manager::ContactsManager;
 pub use models::{Contact, ContactFactory};
-pub use package_toolkit_for_rust_laravel::reference::ModelRef;
+pub use package_toolkit_for_rust_laravel::async_trait;
+pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 pub use provider::ContactsServiceProvider;
 pub use rules::{ContactKindRule, ValidContactEntryValue, ValidContactValue};
 pub use traits::{HasContacts, RoutesNotificationsViaContacts};
@@ -74,7 +76,9 @@ pub const NAMESPACE: &str = "contacts";
 ///
 /// # Errors
 ///
-/// When the provider isn't registered.
+/// [`NoApplication`](package_toolkit_for_rust_laravel::app::NoApplication) (wrapped in
+/// [`ContactsError::Framework`]) outside a running application, never a panic; the container's
+/// error when the provider isn't registered.
 pub async fn contacts() -> Result<Inject<dyn ContactsApi>, ContactsError> {
-    Ok(laravel::resolve::<dyn ContactsApi>().await?)
+    Ok(package_toolkit_for_rust_laravel::app::resolve::<dyn ContactsApi>().await?)
 }

@@ -40,7 +40,8 @@ cargo add connections-for-rust-laravel   # its provider
 
 The crate's `sqlite`, `postgres` and `mysql` features are for its standalone builds, tests and
 docs.rs only: your app's own `laravel-rust` driver feature (`database-postgres`, `database-mysql` or
-`database-sqlite`) completes the build.
+`database-sqlite`) completes the build. Owners with UUID or ULID keys: enable the crate's
+`uuid-keys` or `ulid-keys` feature in your `Cargo.toml`.
 
 ```rust
 Application::configure().with_providers(|providers| {

@@ -2,6 +2,9 @@
 //! `UpdateContactActionTest`, `DeleteContactActionTest`, `SyncContactsActionTest`,
 //! `ContactTest`).
 
+// Host models with integer keys: the `uuid-keys` / `ulid-keys` builds run tests/owner_keys.rs.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use common::{Company, Person};
@@ -129,6 +132,52 @@ async fn reports_an_unsupported_owner_key(app: Application) -> TestResult {
         .err();
     assert!(matches!(error, Some(ContactsError::UnsupportedKey(_))), "{error:?}");
     Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn owner_keys_are_read_only_in_their_canonical_form(app: Application) -> TestResult {
+    let _ = &app;
+    let acme = company("Acme").await?;
+    let api = contacts().await?;
+    let stored = api
+        .add(&ModelRef::of(&acme), ContactData::email("a@example.com"))
+        .await?;
+    for spelling in [
+        format!("0{}", acme.id),
+        format!("+{}", acme.id),
+        format!(" {}", acme.id),
+    ] {
+        let owner = ModelRef::new("company", spelling.as_str());
+        let error = api.add(&owner, ContactData::email("b@example.com")).await.err();
+        assert!(
+            matches!(error, Some(ContactsError::UnsupportedKey(_))),
+            "{spelling}: {error:?}"
+        );
+        assert!(!stored.is_owned_by(&owner), "{spelling}");
+    }
+    assert!(stored.is_owned_by(&ModelRef::new("company", acme.id.to_string().as_str())));
+    Ok(())
+}
+
+#[tokio::test]
+async fn outside_an_application_the_api_is_an_error_not_a_panic() {
+    let error = contacts().await.err().unwrap_or_else(|| panic!("resolved"));
+    assert!(
+        error.to_string().contains("needs a running Laravel Rust application"),
+        "{error}"
+    );
+    let owner = ModelRef::new("company", "1");
+    let book = contacts_for_rust_laravel::ContactBook::new(owner.clone());
+    assert!(book.all().await.is_err());
+    let manager = contacts_for_rust_laravel::ContactsManager;
+    let error = contacts_for_rust_laravel::ContactsApi::add(&manager, &owner, ContactData::email("a@b.test"))
+        .await
+        .err()
+        .unwrap_or_else(|| panic!("added"));
+    assert!(
+        error.to_string().contains("needs a running Laravel Rust application"),
+        "{error}"
+    );
 }
 
 #[laravel::test(app = common::create)]

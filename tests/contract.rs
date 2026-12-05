@@ -1,6 +1,9 @@
 //! The PHP twin's contract fixtures: schema, normalisation and validation verdicts, country
 //! codes, vCards, kind labels and icons, error messages and the stored verification hash.
 
+// Host models with integer keys: the `uuid-keys` / `ulid-keys` builds run tests/owner_keys.rs.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use contacts_for_rust_laravel::config::CountryCode;

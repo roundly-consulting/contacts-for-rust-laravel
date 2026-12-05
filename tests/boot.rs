@@ -16,7 +16,17 @@ async fn the_test_application_boots() {
 
 #[laravel::test]
 async fn an_invalid_setting_stops_the_boot() {
-    for (key, value) in [("CONTACTS_TABLE", "people_contacts"), ("CONTACTS_KEY_TYPE", "uuid")] {
+    // A key type other than the one this build stores.
+    let other_key_type = if contacts_for_rust_laravel::keys::KEY_TYPE == "uuid" {
+        "ulid"
+    } else {
+        "uuid"
+    };
+    for (key, value) in [
+        ("CONTACTS_TABLE", "people_contacts"),
+        ("CONTACTS_KEY_TYPE", other_key_type),
+        ("CONTACTS_KEY_TYPE", "string"),
+    ] {
         let booted = common::configure().with_env(key, value).create().boot().await;
         assert!(booted.is_err(), "{key}={value} booted");
     }
@@ -96,4 +106,21 @@ async fn the_migration_can_be_left_to_the_host(app: laravel::foundation::Applica
     assert!(connection.schema().has_table("companies").await?);
     assert!(!connection.schema().has_table("contacts").await?);
     Ok(())
+}
+
+#[laravel::test]
+async fn the_build_key_type_boots_in_any_case_and_blank_means_bigint() {
+    let key_type = contacts_for_rust_laravel::keys::KEY_TYPE;
+    let mut spellings = vec![key_type.to_owned(), format!(" {} ", key_type.to_ascii_uppercase())];
+    if key_type == "bigint" {
+        spellings.push(String::new());
+    }
+    for value in spellings {
+        let booted = common::configure()
+            .with_env("CONTACTS_KEY_TYPE", value.as_str())
+            .create()
+            .boot()
+            .await;
+        assert!(booted.is_ok(), "CONTACTS_KEY_TYPE={value:?} failed");
+    }
 }

@@ -13,6 +13,7 @@ use crate::config::ContactsConfig;
 use crate::contract::ContactsApi;
 use crate::data::{ContactData, OwnerName, VerificationToken};
 use crate::error::Result;
+use crate::keys::OwnerKey;
 use crate::kinds;
 use crate::manager::ContactsManager;
 use crate::models::{Contact, owner_key};
@@ -70,7 +71,14 @@ impl ContactsFake {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn unsaved(&self, owner: &ModelRef, owner_id: i64, data: &ContactData, is_primary: bool, position: i64) -> Contact {
+    fn unsaved(
+        &self,
+        owner: &ModelRef,
+        owner_id: OwnerKey,
+        data: &ContactData,
+        is_primary: bool,
+        position: i64,
+    ) -> Contact {
         let mut state = self.state();
         state.next_id -= 1;
         Contact {
@@ -97,7 +105,7 @@ impl ContactsFake {
     }
 
     /// The contacts of `kind` added to `owner` through the fake.
-    fn added_for(&self, owner: &ModelRef, owner_id: i64, kind: &str) -> Vec<Contact> {
+    fn added_for(&self, owner: &ModelRef, owner_id: OwnerKey, kind: &str) -> Vec<Contact> {
         self.state()
             .added
             .iter()

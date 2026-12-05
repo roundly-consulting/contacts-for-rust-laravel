@@ -31,7 +31,9 @@ pub struct ContactsConfig {
     #[env("CONTACTS_TABLE", default = "contacts")]
     pub table: String,
 
-    /// The owners' key type (`CONTACTS_KEY_TYPE`): only `bigint` is supported.
+    /// The owners' key type (`CONTACTS_KEY_TYPE`: `bigint`, `uuid` or `ulid`, trimmed, any case;
+    /// blank means `bigint`). It must name the type this build stores: `bigint` by default,
+    /// `uuid` with the `uuid-keys` feature, `ulid` with `ulid-keys` ([`crate::keys`]).
     #[env("CONTACTS_KEY_TYPE", default = "bigint")]
     pub key_type: String,
 
@@ -100,10 +102,22 @@ impl ContactsConfig {
                 self.table
             )));
         }
-        if self.key_type != "bigint" {
+        let key_type = self.key_type.trim().to_ascii_lowercase();
+        let key_type = if key_type.is_empty() {
+            "bigint".to_owned()
+        } else {
+            key_type
+        };
+        if !matches!(key_type.as_str(), "bigint" | "uuid" | "ulid") {
             return Err(ContactsError::InvalidConfiguration(format!(
-                "[CONTACTS_KEY_TYPE] must be \"bigint\": uuid and ulid keys are not supported by the Rust twin yet, [{}] given.",
+                "[CONTACTS_KEY_TYPE] must be one of bigint, uuid, ulid, [{}] given.",
                 self.key_type
+            )));
+        }
+        if key_type != crate::keys::KEY_TYPE {
+            return Err(ContactsError::InvalidConfiguration(format!(
+                "[CONTACTS_KEY_TYPE] is [{key_type}], but this build stores [{}] owner keys: enable the `{key_type}` build of contacts-for-rust-laravel (the `uuid-keys` or `ulid-keys` feature, or neither for bigint).",
+                crate::keys::KEY_TYPE
             )));
         }
         self.types.validate()

@@ -57,6 +57,8 @@ pub fn configure() -> ApplicationBuilder {
                 std::env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite::memory:".to_owned()),
             ),
         ])
+        // The owner key type of this build (bigint, or uuid / ulid with the key features).
+        .with_env("CONTACTS_KEY_TYPE", contacts_for_rust_laravel::keys::KEY_TYPE)
         .with_env("BCRYPT_ROUNDS", "4")
         .with_env("QUEUE_CONNECTION", "sync")
         .with_migrations(fixture_migrations())
