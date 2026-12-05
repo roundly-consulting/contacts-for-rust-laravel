@@ -111,3 +111,69 @@ fn settings_values_parse_and_print() {
     );
     assert!(std::panic::catch_unwind(|| RelationshipKinds::from("=x")).is_err());
 }
+
+/// Whether the variant's message comes from `contacts::errors.*`. Exhaustive, so a new variant
+/// has to decide here.
+fn is_translated(error: &ContactsError) -> bool {
+    match error {
+        ContactsError::InvalidValue { .. }
+        | ContactsError::StructuredAddressOnKind { .. }
+        | ContactsError::InvalidVerificationToken
+        | ContactsError::VerificationExpired
+        | ContactsError::VerificationAttemptsExceeded
+        | ContactsError::NotOwned
+        | ContactsError::PrimaryRequiresOwner
+        | ContactsError::PrimaryTrashed
+        | ContactsError::UnknownRelationshipKind(_)
+        | ContactsError::RelatedToSelf
+        | ContactsError::NotFound(_)
+        | ContactsError::UnsupportedKey(_) => true,
+        // A boot-time setting check (PHP's InvalidConfigurationException is English too) and the
+        // wrapped errors, which carry their own crate's translated message.
+        ContactsError::InvalidConfiguration(_)
+        | ContactsError::Addresses(_)
+        | ContactsError::Connections(_)
+        | ContactsError::Framework(_) => false,
+    }
+}
+
+// `#[laravel::test]` runs async functions.
+#[allow(clippy::unused_async)]
+#[laravel::test(app = common::create)]
+async fn every_error_reads_in_the_app_locale(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let errors = [
+        ContactsError::InvalidValue {
+            kind: "email".to_owned(),
+        },
+        ContactsError::StructuredAddressOnKind { kind: "url".to_owned() },
+        ContactsError::InvalidVerificationToken,
+        ContactsError::VerificationExpired,
+        ContactsError::VerificationAttemptsExceeded,
+        ContactsError::NotOwned,
+        ContactsError::PrimaryRequiresOwner,
+        ContactsError::PrimaryTrashed,
+        ContactsError::UnknownRelationshipKind("enemy_of".to_owned()),
+        ContactsError::RelatedToSelf,
+        ContactsError::NotFound(7),
+        ContactsError::UnsupportedKey("company #x".to_owned()),
+    ];
+    let english: Vec<String> = errors.iter().map(ToString::to_string).collect();
+    package_toolkit_for_rust_laravel::locale::set("sk");
+    for (error, english) in errors.iter().zip(&english) {
+        assert!(is_translated(error));
+        let slovak = error.to_string();
+        assert!(!slovak.contains("::errors."), "{slovak}");
+        assert_ne!(&slovak, english, "{error:?} is not translated");
+    }
+    assert_eq!(
+        ContactsError::PrimaryTrashed.to_string(),
+        "Odstránený kontakt nemôže byť primárny."
+    );
+    assert_eq!(
+        ContactsError::UnknownRelationshipKind("enemy_of".to_owned()).to_string(),
+        "Neznámy druh vzťahu [enemy_of]."
+    );
+    assert!(!is_translated(&ContactsError::InvalidConfiguration("bad".to_owned())));
+    Ok(())
+}

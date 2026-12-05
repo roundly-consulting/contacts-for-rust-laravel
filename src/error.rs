@@ -1,5 +1,5 @@
-//! The package's errors (the PHP `ContactException` family). Messages a user can see are
-//! translated (`contacts::errors.*`); none carries a contact's value, a token or a hash.
+//! The package's errors (the PHP `ContactException` family). Every message of the package's own
+//! is translated (`contacts::errors.*`); none carries a contact's value, a token or a hash.
 
 use addresses_for_rust_laravel::AddressesError;
 use connections_for_rust_laravel::ConnectionsError;
@@ -52,33 +52,33 @@ pub enum ContactsError {
 
     /// An owner-less contact can't be primary while `CONTACTS_REQUIRE_OWNER_FOR_PRIMARY` is on
     /// (`PrimaryContactConflict::requiresOwner`).
-    #[error("A primary contact must belong to an owner.")]
+    #[error("{}", trans("primary_requires_owner", &[]))]
     #[status(409)]
     PrimaryRequiresOwner,
 
     /// A deleted contact can't be primary (`PrimaryContactConflict::trashed`).
-    #[error("A deleted contact cannot be primary.")]
+    #[error("{}", trans("primary_trashed", &[]))]
     #[status(409)]
     PrimaryTrashed,
 
     /// The relationship kind isn't in `CONTACTS_RELATIONSHIP_KINDS`
     /// (`RelationshipException::unknownKind`).
-    #[error("Unknown relationship kind [{0}].")]
+    #[error("{}", trans("unknown_relationship_kind", &[("kind", .0.as_str())]))]
     #[status(422)]
     UnknownRelationshipKind(String),
 
     /// A contact related to itself (`RelationshipException::toSelf`).
-    #[error("A contact cannot be related to itself.")]
+    #[error("{}", trans("related_to_self", &[]))]
     #[status(422)]
     RelatedToSelf,
 
     /// The contact has no stored row.
-    #[error("No query results for model `Contact` with the key `{0}`.")]
+    #[error("{}", trans("contact_not_found", &[("id", &.0.to_string())]))]
     #[status(404)]
     NotFound(i64),
 
     /// The owner's key isn't an integer (only `bigint` owner keys are supported).
-    #[error("The owner [{0}] has a key the contacts table cannot store: only integer keys are supported.")]
+    #[error("{}", trans("unsupported_owner_key", &[("owner", .0.as_str()), ("type", crate::keys::KEY_TYPE)]))]
     UnsupportedKey(String),
 
     /// The configuration is invalid.
