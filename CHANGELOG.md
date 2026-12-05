@@ -20,3 +20,8 @@ All notable changes to `contacts-for-rust-laravel` are documented in this file. 
 - Relationships between contacts (`relate_to`, `relations_of_kind`), contacts shared between
   owners, vCard 3.0 export, notification routes, validation rules, events, a fake and test
   assertions.
+
+### Fixed
+
+- `ContactBook::update/delete/set_primary` check the stored row's owner too, so a stale or
+  hand-built `Contact` naming this owner can't change another owner's row.

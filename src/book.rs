@@ -102,7 +102,7 @@ impl ContactBook {
     /// [`ContactsError::NotOwned`] when it belongs to another owner, and as
     /// [`ContactsApi::update`](crate::ContactsApi::update).
     pub async fn update(&self, contact: &Contact, data: ContactData) -> Result<Contact> {
-        self.owned(contact)?;
+        self.owned(contact).await?;
         crate::contacts().await?.update(contact, data).await
     }
 
@@ -112,7 +112,7 @@ impl ContactBook {
     ///
     /// [`ContactsError::NotOwned`] when it belongs to another owner.
     pub async fn delete(&self, contact: &Contact) -> Result<()> {
-        self.owned(contact)?;
+        self.owned(contact).await?;
         crate::contacts().await?.delete(contact).await
     }
 
@@ -123,7 +123,7 @@ impl ContactBook {
     /// [`ContactsError::NotOwned`] when it belongs to another owner, and as
     /// [`ContactsApi::set_primary`](crate::ContactsApi::set_primary).
     pub async fn set_primary(&self, contact: &Contact) -> Result<Contact> {
-        self.owned(contact)?;
+        self.owned(contact).await?;
         crate::contacts().await?.set_primary(contact).await
     }
 
@@ -163,11 +163,15 @@ impl ContactBook {
         crate::contacts().await?.vcard(&self.owner, name).await
     }
 
-    fn owned(&self, contact: &Contact) -> Result<()> {
-        if contact.is_owned_by(&self.owner) {
-            Ok(())
-        } else {
-            Err(ContactsError::NotOwned)
+    /// Refuses a contact of another owner: the caller's copy and, when it is stored, the stored
+    /// row (a stale or hand-built `Contact` can't name this owner and key another owner's row).
+    async fn owned(&self, contact: &Contact) -> Result<()> {
+        if !contact.is_owned_by(&self.owner) {
+            return Err(ContactsError::NotOwned);
+        }
+        match crate::actions::group::read(contact.id, false).await? {
+            Some(stored) if !stored.is_owned_by(&self.owner) => Err(ContactsError::NotOwned),
+            _ => Ok(()),
         }
     }
 }

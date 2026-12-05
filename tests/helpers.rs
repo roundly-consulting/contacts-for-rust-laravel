@@ -83,6 +83,31 @@ async fn owner_scoped_writes_refuse_another_owners_contact(app: Application) -> 
 }
 
 #[laravel::test(app = common::create)]
+async fn owner_scoped_writes_check_the_stored_row_too(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let acme = create!(Company { name: "Acme" }).await?;
+    let person = create!(Person { name: "Ann" }).await?;
+    let theirs = person.add_email("ann@example.com", None, false).await?;
+    let mine = acme.add_email("a@example.com", None, false).await?;
+    // A copy that claims Acme as its owner but keys Ann's row.
+    let mut forged = theirs.clone();
+    forged.owner_type.clone_from(&mine.owner_type);
+    forged.owner_id = mine.owner_id;
+    let book = acme.contact_book();
+    for result in [
+        book.update(&forged, ContactData::email("x@example.com")).await.err(),
+        book.delete(&forged).await.err(),
+        book.set_primary(&forged).await.err(),
+    ] {
+        assert!(matches!(result, Some(ContactsError::NotOwned)), "{result:?}");
+    }
+    let stored = person.all_contacts().await?;
+    assert_eq!(stored.len(), 1);
+    assert_eq!(stored[0].value.as_deref(), Some("ann@example.com"));
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
 async fn routes_notifications_through_primary_contacts(app: Application) -> laravel::Result<()> {
     let _ = &app;
     let acme = create!(Company { name: "Acme" }).await?;
