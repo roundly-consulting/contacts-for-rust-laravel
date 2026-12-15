@@ -46,7 +46,7 @@ impl ContactsApi for ContactsManager {
 
     async fn restore(&self, contact: &Contact) -> Result<bool> {
         running()?;
-        RestoreContact::new().execute(contact).await
+        Box::pin(RestoreContact::new().execute(contact)).await
     }
 
     async fn force_delete(&self, contact: &Contact) -> Result<()> {
