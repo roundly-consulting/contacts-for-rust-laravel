@@ -37,3 +37,5 @@ All notable changes to `contacts-for-rust-laravel` are documented in this file. 
 
 - `ContactBook::update/delete/set_primary` check the stored row's owner too, so a stale or
   hand-built `Contact` naming this owner can't change another owner's row.
+- The model's own `delete()` (a permanent delete) takes the contact's structured addresses and
+  relationship edges with it, as `force_delete` does, instead of leaving them orphaned.

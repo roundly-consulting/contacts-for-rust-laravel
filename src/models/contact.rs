@@ -9,16 +9,20 @@ use laravel::time::Timestamp;
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 use serde_json::{Map, Value};
 
+use crate::actions::support;
 use crate::data::VerificationToken;
-use crate::error::Result;
+use crate::error::{ContactsError, Result};
 use crate::keys::{self as owner_keys, OwnerKey};
 use crate::kinds::{self, ContactType};
 
 /// One contact of an owner (any host model, or none), by kind.
 ///
-/// Deleting a contact trashes it: `deleted_at` is set and the row stays, holding no primary
-/// slot, and its structured addresses and relationship edges are trashed with it. Every read of
-/// the package skips trashed rows. Laravel Rust has no global scopes, so the model's generated
+/// Deleting a contact through the package (`contacts().delete()`, [`ContactBook::delete`](crate::ContactBook::delete))
+/// trashes it: `deleted_at` is set and the row stays, holding no primary slot, and its
+/// structured addresses and relationship edges are trashed with it. Every read of the package
+/// skips trashed rows. The model's own `delete()` is the framework's permanent delete, the same
+/// as `contacts().force_delete()`: the row goes, its addresses and relationship edges with it,
+/// and no other contact is promoted. Laravel Rust has no global scopes, so the model's generated
 /// `query()`, `find()` and `all()` can't: they read the whole table, like PHP's
 /// `Contact::withTrashed()`. Start your own queries from [`Contact::not_trashed()`] (PHP's
 /// `Contact::query()`), [`Contact::only_trashed()`] or [`Contact::with_trashed()`].
@@ -90,6 +94,18 @@ impl Hooks for Contact {
             }
         }
         std::future::ready(Ok(()))
+    }
+
+    // The framework's `delete()` removes the row for good: the contact's structured addresses
+    // and relationship edges go with it (as PHP's `forceDelete()` cascades), never left behind
+    // pointing at a missing contact.
+    async fn deleting(&self) -> laravel::Result<()> {
+        support::force_delete_dependents(self)
+            .await
+            .map_err(ContactsError::into_framework)?;
+        support::flush_connection_cache()
+            .await
+            .map_err(ContactsError::into_framework)
     }
 }
 

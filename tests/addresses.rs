@@ -173,3 +173,32 @@ async fn the_cascade_follows_the_contact(app: Application) -> laravel::Result<()
 }
 
 use connections_for_rust_laravel::HasConnections;
+
+// The model's own `delete()` (a permanent delete, as the framework's) takes the contact's
+// addresses and relationship edges with it, as `force_delete` does: none is left orphaned.
+#[laravel::test(app = common::create)]
+async fn a_plain_model_delete_takes_the_dependents_along(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let acme = create!(Company { name: "Acme" }).await?;
+    let contact = acme.add_structured_address(sk("Bratislava"), None, false).await?;
+    let colleague = acme.add_email("a@example.com", None, false).await?;
+    contact
+        .relate_to(&colleague.reference(), "colleague", Map::new())
+        .await?;
+    colleague
+        .relate_to(&contact.reference(), "colleague", Map::new())
+        .await?;
+
+    let id = contact.id;
+    contact.delete().await?;
+    assert_eq!(
+        Address::query()
+            .filter(Address::addressable_type.eq("contact"))
+            .filter(Address::addressable_id.eq(id))
+            .count()
+            .await?,
+        0
+    );
+    assert_eq!(Connection::query().count().await?, 0);
+    Ok(())
+}
