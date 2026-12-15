@@ -39,3 +39,5 @@ All notable changes to `contacts-for-rust-laravel` are documented in this file. 
   hand-built `Contact` naming this owner can't change another owner's row.
 - The model's own `delete()` (a permanent delete) takes the contact's structured addresses and
   relationship edges with it, as `force_delete` does, instead of leaving them orphaned.
+- The one-primary-per-kind migration reads UUID and ULID owner keys when it demotes duplicate
+  primaries in an existing table (it decoded `owner_id` as an integer).

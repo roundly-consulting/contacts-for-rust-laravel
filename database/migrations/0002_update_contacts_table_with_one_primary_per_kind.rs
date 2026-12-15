@@ -15,6 +15,13 @@ use std::collections::HashSet;
 
 use laravel::db::{self, AnyTransaction, Driver};
 
+/// `owner_id` as the column holds it: an integer, or a UUID / ULID as its stored text (grouped
+/// by that spelling, as the unique index compares it).
+#[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
+type StoredKey = i64;
+#[cfg(any(feature = "ulid-keys", feature = "uuid-keys"))]
+type StoredKey = String;
+
 pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     let rows = db::query!(
         tx,
@@ -28,7 +35,7 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     for row in rows {
         let id: i64 = row.try_get("id")?;
         let owner_type: Option<String> = row.try_get("owner_type")?;
-        let owner_id: Option<i64> = row.try_get("owner_id")?;
+        let owner_id: Option<StoredKey> = row.try_get("owner_id")?;
         let kind: String = row.try_get("type")?;
         if !kept.insert((owner_type, owner_id, kind)) {
             demoted.push(id);
