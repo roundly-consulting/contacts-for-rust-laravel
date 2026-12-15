@@ -41,3 +41,5 @@ All notable changes to `contacts-for-rust-laravel` are documented in this file. 
   relationship edges with it, as `force_delete` does, instead of leaving them orphaned.
 - The one-primary-per-kind migration reads UUID and ULID owner keys when it demotes duplicate
   primaries in an existing table (it decoded `owner_id` as an integer).
+- `ContactDeleted` is documented as the soft delete's event, as in PHP: a permanent delete fires
+  the framework's `Deleted<Contact>`.

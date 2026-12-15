@@ -261,6 +261,9 @@ async fn deletes_softly_and_restores(app: Application) -> TestResult {
 
     contacts().await?.force_delete(&restored).await?;
     assert_eq!(Contact::with_trashed().count().await?, 0);
+    // As in PHP, only a soft delete announces `ContactDeleted`; a permanent one fires the
+    // framework's `Deleted<Contact>` model event.
+    events.assert_dispatched_times::<ContactDeleted>(1);
     Ok(())
 }
 

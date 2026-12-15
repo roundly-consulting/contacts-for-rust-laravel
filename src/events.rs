@@ -22,7 +22,9 @@ pub struct ContactUpdated {
     pub contact: Contact,
 }
 
-/// A contact was deleted (trashed, or deleted for good).
+/// A contact was trashed (PHP: only `DeleteContactAction` fires it). A permanent delete
+/// (`force_delete`, or the model's own `delete()`) fires the framework's `Deleted<Contact>`
+/// model event instead.
 #[derive(Debug, Clone, Event)]
 pub struct ContactDeleted {
     /// The contact.
