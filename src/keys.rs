@@ -13,9 +13,10 @@ compile_error!("enable one of the `ulid-keys` and `uuid-keys` features, not both
 /// An owner's key as the `owner_id` column stores it: an integer by default.
 #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
 pub type OwnerKey = i64;
-/// An owner's key as the `owner_id` column stores it (the `ulid-keys` feature).
+/// An owner's key as the `owner_id` column stores it (the `ulid-keys` feature), bound and stored
+/// lower case as PHP's `HasUlids` writes it.
 #[cfg(feature = "ulid-keys")]
-pub type OwnerKey = laravel::str::Ulid;
+pub type OwnerKey = package_toolkit_for_rust_laravel::ulid::LowerUlid;
 /// An owner's key as the `owner_id` column stores it (the `uuid-keys` feature).
 #[cfg(feature = "uuid-keys")]
 pub type OwnerKey = laravel::str::Uuid;
@@ -52,15 +53,12 @@ fn parse_key(key: &RefKey) -> Option<OwnerKey> {
     }
 }
 
-/// A ULID in its 26 characters, all upper case (as `Ulid` prints it) or all lower case (as PHP's
-/// `HasUlids` stores it); never mixed.
+/// A ULID in its 26 characters, all upper case (as `laravel::str::Ulid` prints it) or all lower
+/// case (as PHP's `HasUlids` stores it); never mixed. Either reads as the lower-case key.
 #[cfg(feature = "ulid-keys")]
 fn parse_key(key: &RefKey) -> Option<OwnerKey> {
     match key {
-        RefKey::String(id) if *id == id.to_ascii_uppercase() || *id == id.to_ascii_lowercase() => id
-            .parse::<OwnerKey>()
-            .ok()
-            .filter(|ulid| ulid.to_string().eq_ignore_ascii_case(id)),
-        _ => None,
+        RefKey::String(id) => id.parse::<OwnerKey>().ok(),
+        RefKey::Int(_) => None,
     }
 }

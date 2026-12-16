@@ -30,6 +30,9 @@ All notable changes to `contacts-for-rust-laravel` are documented in this file. 
 ### Changed
 
 - Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
+- With `ulid-keys`, `OwnerKey` is the toolkit's `LowerUlid`: `owner_id` is bound and stored lower case, as
+  PHP's `HasUlids` writes it, so rows the PHP twin wrote match on PostgreSQL and SQLite. An owner key reads in
+  either case (never mixed) and names the same owner.
 - `contacts()` returns an error outside a running application instead of panicking.
 - Owner keys are read only in their canonical form: `"05"`, `"+5"` and `" 5"` name no owner (PHP
   compares the keys as strings).

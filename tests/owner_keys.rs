@@ -21,7 +21,7 @@ fn new_key() -> OwnerKey {
 
 #[cfg(feature = "ulid-keys")]
 fn new_key() -> OwnerKey {
-    laravel::str::ulid()
+    OwnerKey::generate()
 }
 
 fn owner(key: OwnerKey) -> ModelRef {
@@ -134,5 +134,29 @@ async fn the_fake_records_string_keyed_owners(app: Application) -> laravel::Resu
         .await?;
     assert_eq!(added.owner(), Some(acme.clone()));
     fake.assert_added_where(|data, owner| data.value == "acme.test" && *owner == acme);
+    Ok(())
+}
+
+/// Q28: a ULID owner key is stored lower case, as PHP's `HasUlids` writes it, so a row PHP wrote is
+/// found however the caller spells the key.
+#[cfg(feature = "ulid-keys")]
+#[laravel::test(app = common::create)]
+async fn ulid_owner_keys_are_stored_and_matched_lower_case(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let key = new_key().to_string();
+    let upper = ModelRef::new("company", key.to_ascii_uppercase());
+    let email = contacts()
+        .await?
+        .add(&upper, ContactData::email("office@acme.test"))
+        .await?;
+    let stored: Vec<String> = laravel::db::table("contacts")
+        .select(["owner_id"])
+        .pluck("owner_id")
+        .await?;
+    assert_eq!(stored, vec![key.to_ascii_lowercase()]);
+    let lower = ModelRef::new("company", key.to_ascii_lowercase());
+    assert_eq!(email.owner(), Some(lower.clone()));
+    assert_eq!(ContactBook::new(lower).all().await?.len(), 1);
+    assert_eq!(ContactBook::new(upper).all().await?.len(), 1);
     Ok(())
 }
