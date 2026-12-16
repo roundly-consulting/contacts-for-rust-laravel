@@ -67,7 +67,10 @@ pub(crate) async fn transaction<T, F>(work: F) -> Result<T>
 where
     F: AsyncFnOnce() -> Result<T> + Clone,
 {
-    laravel::db::transaction_with_attempts(3, async move |_tx| work().await.map_err(ContactsError::into_framework))
-        .await
-        .map_err(ContactsError::lift)
+    // Boxed once here: 0.3's transaction future is past clippy's `large_futures` limit.
+    Box::pin(laravel::db::transaction_with_attempts(3, async move |_tx| {
+        work().await.map_err(ContactsError::into_framework)
+    }))
+    .await
+    .map_err(ContactsError::lift)
 }

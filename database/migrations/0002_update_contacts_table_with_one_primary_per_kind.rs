@@ -13,7 +13,7 @@
 
 use std::collections::HashSet;
 
-use laravel::db::{self, AnyTransaction, Driver};
+use laravel::db::{self, Driver, Transaction};
 
 /// `owner_id` as the column holds it: an integer, or a UUID / ULID as its stored text (grouped
 /// by that spelling, as the unique index compares it).
@@ -22,7 +22,7 @@ type StoredKey = i64;
 #[cfg(any(feature = "ulid-keys", feature = "uuid-keys"))]
 type StoredKey = String;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     let rows = db::query!(
         tx,
         "select id, owner_type, owner_id, type from contacts where is_primary and deleted_at is null order by position, id"

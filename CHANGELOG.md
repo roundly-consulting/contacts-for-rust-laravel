@@ -29,6 +29,7 @@ All notable changes to `contacts-for-rust-laravel` are documented in this file. 
 
 ### Changed
 
+- Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
 - `contacts()` returns an error outside a running application instead of panicking.
 - Owner keys are read only in their canonical form: `"05"`, `"+5"` and `" 5"` name no owner (PHP
   compares the keys as strings).

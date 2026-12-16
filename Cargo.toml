@@ -33,7 +33,7 @@ addresses-for-rust-laravel = { version = "0.1", path = "../addresses-for-rust-la
 connections-for-rust-laravel = { version = "0.1", path = "../connections-for-rust-laravel" }
 crypto-for-rust-laravel = { version = "0.1", path = "../crypto-for-rust-laravel" }
 idna = "1"
-laravel-rust = { version = "0.2", default-features = false, features = ["database"] }
+laravel-rust = { version = "0.3", default-features = false, features = ["database"] }
 package-toolkit-for-rust-laravel = { version = "0.1", path = "../package-toolkit-for-rust-laravel", features = ["database"] }
 regex = "1"
 serde = { version = "1", features = ["derive"] }
@@ -41,7 +41,7 @@ serde_json = "1"
 thiserror = "2"
 
 [dev-dependencies]
-laravel-rust = { version = "0.2", default-features = false, features = ["database-sqlite"] }
+laravel-rust = { version = "0.3", default-features = false, features = ["database-sqlite"] }
 testing-for-rust-laravel = { version = "0.1", path = "../testing-for-rust-laravel", features = ["schema"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 

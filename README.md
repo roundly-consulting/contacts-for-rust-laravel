@@ -28,7 +28,7 @@ table.
 
 ## Installation
 
-Requires Rust 1.99 and Laravel Rust 0.2. Contacts build on
+Requires Rust 1.99 and Laravel Rust 0.3. Contacts build on
 [addresses-for-rust-laravel](https://github.com/roundly-consulting/addresses-for-rust-laravel)
 and [connections-for-rust-laravel](https://github.com/roundly-consulting/connections-for-rust-laravel).
 

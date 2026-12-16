@@ -1,9 +1,9 @@
 //! The `contacts` table, column for column the PHP twin's `create_contacts_table.php`: integer
 //! owner keys, or UUID / ULID ones with the `uuid-keys` / `ulid-keys` feature (`contacts.key_type`).
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("contacts", |table| {
             table.id();
