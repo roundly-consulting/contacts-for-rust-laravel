@@ -24,7 +24,7 @@ fn new_key() -> OwnerKey {
 
 #[cfg(feature = "ulid-keys")]
 fn new_key() -> OwnerKey {
-    OwnerKey::generate()
+    laravel::str::ulid()
 }
 
 #[laravel::test(app = common::create)]

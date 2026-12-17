@@ -21,7 +21,7 @@ fn new_key() -> OwnerKey {
 
 #[cfg(feature = "ulid-keys")]
 fn new_key() -> OwnerKey {
-    OwnerKey::generate()
+    laravel::str::ulid()
 }
 
 fn owner(key: OwnerKey) -> ModelRef {
@@ -96,9 +96,13 @@ async fn only_the_canonical_spelling_names_an_owner(app: Application) -> laravel
     } else {
         // A ULID reads in either case, never mixed.
         assert!(email.is_owned_by(&ModelRef::new("company", canonical.to_ascii_lowercase())));
-        let mut mixed = canonical.to_ascii_lowercase();
-        mixed.replace_range(0..1, &canonical[0..1].to_ascii_uppercase());
-        if mixed != canonical.to_ascii_lowercase() {
+        assert!(email.is_owned_by(&ModelRef::new("company", canonical.to_ascii_uppercase())));
+        // Lower case with its first letter upper case (a fixed key keeps the spelling mixed).
+        others.push("01hzy3m5Q8v2n4k6r9t0w1x2y3".to_owned());
+        let lower = canonical.to_ascii_lowercase();
+        if let Some(at) = lower.find(|c: char| c.is_ascii_alphabetic()) {
+            let mut mixed = lower.clone();
+            mixed.replace_range(at..=at, &lower[at..=at].to_ascii_uppercase());
             others.push(mixed);
         }
     }
