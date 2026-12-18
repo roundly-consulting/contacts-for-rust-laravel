@@ -212,6 +212,11 @@ async fn moving_kinds_hands_the_slots_over(app: Application) -> laravel::Result<
 #[laravel::test(app = common::create)]
 async fn the_database_refuses_a_second_live_primary(app: Application) -> laravel::Result<()> {
     let _ = &app;
+    // MySQL has no partial indexes: there the promotion's lock alone keeps one primary (PHP's
+    // `update_contacts_table_with_one_primary_per_kind` adds the index on PostgreSQL and SQLite only).
+    if laravel::db::default_connection()?.driver() == laravel::db::Driver::MySql {
+        return Ok(());
+    }
     let acme = create!(Company { name: "Acme" }).await?;
     let primary = acme.add_email("a@example.com", None, false).await?;
     let other = acme.add_email("b@example.com", None, false).await?;
