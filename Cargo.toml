@@ -33,7 +33,7 @@ addresses-for-rust-laravel = { version = "0.2" }
 connections-for-rust-laravel = { version = "0.2" }
 crypto-for-rust-laravel = { version = "0.2" }
 idna = "1"
-laravel-rust = { version = "0.4", default-features = false, features = ["database"] }
+laravel-rust = { version = "0.6", default-features = false, features = ["database"] }
 package-toolkit-for-rust-laravel = { version = "0.2", features = ["database"] }
 regex = "1"
 serde = { version = "1", features = ["derive"] }
@@ -41,7 +41,7 @@ serde_json = "1"
 thiserror = "2"
 
 [dev-dependencies]
-laravel-rust = { version = "0.4", default-features = false, features = ["database-sqlite"] }
+laravel-rust = { version = "0.6", default-features = false, features = ["database-sqlite"] }
 testing-for-rust-laravel = { version = "0.2", features = ["schema"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
